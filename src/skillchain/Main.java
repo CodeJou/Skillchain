@@ -1,5 +1,6 @@
 package skillchain;
 
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
@@ -60,8 +61,12 @@ public class Main {
 		// (6) Ausgabe eingegebener Werte
 		werteAusgeben(stressEinschaetzung, zeit, einordnungStressbereich);
 
-		// (7) Liste Skills ausgeben
-		ausgabeGefilterteSkills(skill, stressEinschaetzung, zeit);
+		// (7) Liste Skills 
+		int [] passendeSkills = filterSkills(skill,stressEinschaetzung,zeit);
+		ausgabeSkillListe (skill, passendeSkills);
+		
+		//(8) SkillChain
+		ausgabeSkillchain(skill, passendeSkills, zeit);
 
 // Schließt main ab
 	}
@@ -154,6 +159,7 @@ public class Main {
     //(6) Ausgabe der eingegebenen Werte
 	public static void werteAusgeben(int stressEinschaetzung, int zeit, String einordnungStressbereich) {
 		System.out.println();
+		System.out.println();
 		System.out.println("▶️ DEINE WERTE ◀️");
 		System.out.println();
 		System.out.println(
@@ -186,53 +192,57 @@ public class Main {
 		return "";//Java benötigt das zweite return (Falls Wert keinem Bereich zugeordnet werden kann)
 	}
 
-    //(7) Liste Skills anhand von Benutzereingaben filtern
-	public static void ausgabeGefilterteSkills(Skill[] skill, int stressEinschaetzung, int zeit) {
+    //(7) Hilfmethode D: Liste Skills anhand von Benutzereingaben filtern
+	public static int[] filterSkills(Skill[] skill, int stressEinschaetzung, int zeit) {
 		
-		String letzteKategorie = "";// Hilfsvariable A (Überschrift)
-
-		int anzahlPassenderSkills = 0;// Hilfsvariable B um Liste zwischenzuspeichern (Array passendeSkills)
-		int[] passendeSkills = new int[skill.length];// Array für Zwischenspeicherung der gefilterten Skills
-															// erstellen
-        int verbrauchteZeit = 0;//Hilfsvariable C merkt sich wieviel Minuten die Skillchain bisher insgesamt dauert
-       
-     //Läuft alle Skills durch	
+		// Array für passenden Skills
+		int[] passendeSkills = new int[skill.length];
+		int anzahlPassenderSkills = 0;
+		
+		//Läuft alle Skills durch	
 		for (int i = 0; i < skill.length; i++)
-
-		{ // prüft ob Skill grundsätzlich geeignet ist (Dauer/Stresslevel Regel 1 U.m.G
-			// nur unterhalb von 70%)
-			if (skill[i].dauer <= zeit && !(stressEinschaetzung >= 70 && skill[i].kategorie.equals("Umgang mit Gefühlen"))) {
-				// prüft ob neue Überschrift für Kategorie ausgegeben werden muss
-				if (!skill[i].kategorie.equals(letzteKategorie)) {
-					System.out.println();
-					System.out.println();
-					System.out.println(skill[i].kategorie);
-					System.out.println("⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯⋯");
-
-					letzteKategorie = skill[i].kategorie;// Merkt sich die letzte ausgegebene Kategorie
+		{
+			if (skill[i].dauer<=zeit//filtert Skilldauer mit verfügbarer Zeit des Benutzers
+					&&!(stressEinschaetzung >=70 // filtert Skills der Kategorie "Umgang mit Gefühlen" wenn StressEinschätzung gleich oder höher 70 ist
+					&& skill [i].kategorie.equals("Umgang mit Gefühlen"))) {
+			  
+			   passendeSkills[anzahlPassenderSkills] = i;//Hinterlegt passenden Skill im Array
+			   anzahlPassenderSkills++;//Erweitert platz im Array um 1
 				}
-
-				System.out.println(skill[i].name);
-
-				// Skill Liste in Array "passendeSkills" zwischenspeichern
-				passendeSkills[anzahlPassenderSkills] = i;// Speichert Index des passenden Skills
-				anzahlPassenderSkills++;// Speichert nächsten passenden Skill eine Zeile weiter unten im Array
-			}
-		}
-		//Ab hier nächster Abschnitt der Ausgabe
-		System.out.println();
-		System.out.println();
-		System.out.println();
-		System.out.println();
-		System.out.println("▶️ DIE SKILLCHAIN ◀️");
-		System.out.println();
-		System.out.println(
-				"••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••");
-		System.out.println();
-		System.out.println(" START");
+         }
+		return Arrays.copyOf(passendeSkills, anzahlPassenderSkills);// gibt anschließend Array-Liste mit gefilterten Skills aus (Arraygröße passt sich individuell an)
+	}
+	
+	// (7) Liste gefilterter Skills ausgeben
+	public static void ausgabeSkillListe (Skill[] skill, int[] passendeSkills)
+	{
+		String letzteKategorie = "";
 		
-     //Skillchain berechnen
-		// Um aus jeder Kategorie nur den ersten passenden Skill auswählen
+		System.out.println();
+		System.out.println("▶️ Deine Liste ◀️");
+		
+		for (int i = 0; i < passendeSkills.length; i++)
+		{ 
+			int index = passendeSkills[i];
+			
+			if (!skill[index].kategorie.equals(letzteKategorie)) //Zeigt Kategorie des Skills an, wenn die Kategorie noch nicht in der Liste angegeben wurde
+			{
+				System.out.println();
+				System.out.println(skill[index].kategorie+" : ");
+				letzteKategorie = skill[index].kategorie;
+			}
+			
+		    System.out.println(skill[index].name);
+		}
+		    System.out.println();
+	}
+		
+	//(8) Skillchain erstellen
+	public static void berechneSkillChain(Skill[] skill, int[] passendeSkills, int zeit)
+	{
+		int verbrauchteZeit = 0; //Hilfsvariable A merkt sich wieviele Minuten die Skillchain bisher verbraucht hat
+	
+    // Um aus jeder Kategorie nur den ersten passenden Skill auswählen
 		boolean achtsamkeitVorhanden = false;
 		boolean bewegenVorhanden = false;
 		boolean fuehlenVorhanden = false;
@@ -240,14 +250,14 @@ public class Main {
 		boolean schmeckenVorhanden = false;
 		boolean umgangVorhanden = false;
 
-		for (int i = 0; i < anzahlPassenderSkills; i++) {
+		for (int i = 0; i < passendeSkills.length; i++) {
 			int index = passendeSkills[i];// Variable beinhaltet die Position des entsprechenden Arrays. index verknüpft
 											// Skillnamen/Kategorie/Dauer ect. so miteinander
 			
 
 			if (skill[index].kategorie.equals("Achtsamkeit") && !achtsamkeitVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				
@@ -256,7 +266,7 @@ public class Main {
 			}
 			if (skill[index].kategorie.equals("Bewegen") && !bewegenVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				bewegenVorhanden = true;
@@ -264,7 +274,7 @@ public class Main {
 			}
 			if (skill[index].kategorie.equals("Fühlen") && !fuehlenVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				fuehlenVorhanden = true;
@@ -272,7 +282,7 @@ public class Main {
 			}
 			if (skill[index].kategorie.equals("Riechen") && !riechenVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				riechenVorhanden = true;
@@ -280,7 +290,7 @@ public class Main {
 			}
 			if (skill[index].kategorie.equals("Schmecken") && !schmeckenVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				schmeckenVorhanden = true;
@@ -288,7 +298,7 @@ public class Main {
 			}
 			if (skill[index].kategorie.equals("Umgang mit Gefühlen") && !umgangVorhanden && verbrauchteZeit+skill[index].dauer<=zeit) {
 				System.out.println();
-				System.out.println("  ↓");
+				System.out.println("       ↓");
 				System.out.println();
 				skill[index].skillAusgeben();
 				umgangVorhanden = true;
@@ -296,10 +306,20 @@ public class Main {
 			}
 				
 		}
-		
-		
+	
 	}
-
+	//(8)Skillchain ausgeben
+	public static void ausgabeSkillchain(Skill [] skill,int [] passendeSkills,int zeit)
+	{
+		System.out.println();
+		System.out.println();
+		System.out.println("▶️ Deine SkillChain ◀️");
+		System.out.println();
+		System.out.println("     START");
+		berechneSkillChain(skill, passendeSkills, zeit);
+		System.out.println();
+	}
+	
 }// Schließt Klasse ab
 
 
